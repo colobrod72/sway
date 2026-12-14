@@ -1,0 +1,12 @@
+#!/sbin/runscript
+# Copyright 2007 Roy Marples
+# All rights reserved
+
+command=/usr/lib/polkit-1/polkitd
+pidfile=/var/run/polkitd/polkitd.pid
+command_args="${polkitd_args}"
+name="PolicyKit Daemon"
+
+depend() {
+    need dbus
+}
