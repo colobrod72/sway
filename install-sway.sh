@@ -4,9 +4,9 @@
 set -e
 
 if [ "$EUID" -ne 0 ]; then
-echo "Запусти от root: sudo ./install-sway.sh <имя_пользователя>"; exit 1
+echo "Запусти от root: sudo ./install-sway.sh zx"; exit 1
 fi
-USER_NAME="${1:?Укажи имя пользователя}"
+USER_NAME="${1:zx}"
 
 # ── 1. Пакеты ────────────────────────────────────────────────
 pacman -S --needed --noconfirm \
