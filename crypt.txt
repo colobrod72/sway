@@ -1,0 +1,46 @@
+read -p "Start_Crypt? [y|es or [n]o: " -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]; then
+    # otkryt', esli ne otkryt
+    [ -e /dev/mapper/crypt ] || sudo cryptsetup open /dev/vda4 crypt
+
+    if [ -e /dev/mapper/crypt ]; then
+        sudo mkdir -p /mnt/crypt
+        mountpoint -q /mnt/crypt || sudo mount /dev/mapper/crypt /mnt/crypt
+        echo "Smontirovano v /mnt/crypt"
+
+        # pol'zovatel' s HOME vnutri konteinera
+        CUSER=cryptuser
+        CHOME=/mnt/crypt/home/$CUSER
+        if ! id "$CUSER" &>/dev/null; then
+            sudo useradd -m -d "$CHOME" -s /bin/bash "$CUSER"
+            echo "Sozdan $CUSER, zadayte parol':"
+            sudo passwd "$CUSER"
+        fi
+
+        CUID=$(id -u "$CUSER")
+        if [ ! -d /run/user/$CUID ]; then
+            sudo mkdir -p /run/user/$CUID
+            sudo chown "$CUSER:" /run/user/$CUID
+            sudo chmod 700 /run/user/$CUID
+        fi
+
+        # sessiya ot imeni pol'zovatelya
+        sudo -u "$CUSER" env \
+            HOME="$CHOME" \
+            XDG_SESSION_TYPE=wayland \
+            XDG_CURRENT_DESKTOP=mango \
+            XDG_RUNTIME_DIR="/run/user/$CUID" \
+            dbus-run-session -- mango
+
+        # vyhod iz sessii - zavershaem i zakryvaem
+        echo "Sessiya zavershena, zakryvaem konteiner"
+        sudo pkill -u "$CUSER" 2>/dev/null
+        sleep 2
+        sudo umount /mnt/crypt \
+            && sudo cryptsetup close crypt \
+            && echo "Konteiner zakryt"
+    else
+        echo "Ne udalos' otkryt' konteiner"
+    fi
+fi
